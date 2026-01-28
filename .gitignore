@@ -1,0 +1,7 @@
+exps/
+
+__pycache__/
+
+*.pyc
+
+justest/
