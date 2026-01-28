@@ -7,7 +7,7 @@ import os
 from tqdm import tqdm
 
 class ChannelDataset(Dataset):
-    def __init__(self, root_dir, mode='train'):
+    def __init__(self, root_dir, mode='train', verbose=True):
         self.mode = mode
         # 搜索匹配的文件
         search_pattern = os.path.join(root_dir, f"**/{mode}_X.npy")
@@ -19,8 +19,11 @@ class ChannelDataset(Dataset):
         self.data_x_list = []
         self.data_y_list = []
         
-        print(f"正在加载 {mode} 数据...")
-        for x_path in tqdm(x_files, desc=f"Loading {mode}"):
+        if verbose:
+            print(f"正在加载 {mode} 数据...")
+        
+        iterator = tqdm(x_files, desc=f"Loading {mode}") if verbose else x_files
+        for x_path in iterator:
             y_path = x_path.replace(f'{mode}_X', f'{mode}_Y')
             if os.path.exists(y_path):
                 # 使用 mmap_mode='r' 可以避免一次性读取所有文件到内存 (如果内存不够)
@@ -28,7 +31,8 @@ class ChannelDataset(Dataset):
                     self.data_x_list.append(np.load(x_path))
                     self.data_y_list.append(np.load(y_path))
                 except Exception as e:
-                    print(f"⚠️ 加载错误 {x_path}: {e}")
+                    if verbose:
+                        print(f"⚠️ 加载错误 {x_path}: {e}")
         
         if not self.data_x_list:
             raise RuntimeError("未加载到任何有效数据对！")
@@ -41,7 +45,8 @@ class ChannelDataset(Dataset):
         del self.data_x_list
         del self.data_y_list
         
-        print(f"[{mode}] 数据加载完毕: shape={self.data_x.shape}")
+        if verbose:
+            print(f"[{mode}] 数据加载完毕: shape={self.data_x.shape}")
 
     def __len__(self): 
         return len(self.data_x)

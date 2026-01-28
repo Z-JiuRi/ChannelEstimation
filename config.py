@@ -5,16 +5,16 @@ class TrainConfig:
     # 数据集根目录 (请确认此路径存在)
     data_root = '/storage/hujiacong/zxd/datasets/deepmimo/ChannelEstimation/datasets/city_0_newyork_28'
     # 实验保存路径 (模型权重、日志)
-    checkpoint_dir = 'exps/exp1_10db'
+    checkpoint_dir = 'exps/exp1_0db'
     
     # ================= 硬件配置 =================
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     
     # ================= 训练超参数 =================
-    batch_size = 256
+    batch_size = 224
     grad_accum_steps = 1   # 梯度累积步数，显存不足时可调大 (如 4)
-    epochs = 100
-    SNR_dB = 10            # 信噪比 (dB)，用于给原始无噪数据添加噪声
+    epochs = 200
+    SNR_dB = 0            # 信噪比 (dB)，用于给原始无噪数据添加噪声
     
     # 学习率配置
     lr = 5e-4                       # 初始学习率 (Transformer 通常比 CNN 小)

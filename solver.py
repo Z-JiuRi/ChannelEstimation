@@ -11,12 +11,15 @@ from torch.utils.tensorboard import SummaryWriter
 import logging
 
 class Solver:
-    def __init__(self, model, config, train_set, test_set):
+    def __init__(self, model, config, train_set, test_set, accelerator=None):
         # 1. 初始化 Accelerator
-        self.accelerator = Accelerator(
-            gradient_accumulation_steps=config.grad_accum_steps,
-            mixed_precision='fp16'
-        )
+        if accelerator is None:
+            self.accelerator = Accelerator(
+                gradient_accumulation_steps=config.grad_accum_steps,
+                mixed_precision='fp16'
+            )
+        else:
+            self.accelerator = accelerator
         
         self.config = config
         
@@ -53,7 +56,9 @@ class Solver:
             self.writer = None
 
         # 4. 学习率调度器配置 [关键修改]
-        num_steps_per_epoch = len(self.train_loader)
+        # 注意：多卡训练时，prepare 之后 loader 长度会变 (len / num_processes)
+        # 我们需要在 prepare 之后获取正确的 steps，或者在这里除以 num_processes
+        num_steps_per_epoch = len(self.train_loader) // self.accelerator.num_processes
         total_steps = num_steps_per_epoch * config.epochs
         warmup_steps = int(num_steps_per_epoch * config.warmup_epochs)
         
