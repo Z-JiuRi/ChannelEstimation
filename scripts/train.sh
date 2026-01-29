@@ -24,9 +24,10 @@ export PYTHONPATH=$PYTHONPATH:$(pwd)
 export CUDA_VISIBLE_DEVICES=2,3,4,5
 
 accelerate launch --multi_gpu \
-    --main_process_port 29666 \
+    --main_process_port 29668 \
     --num_processes 4 \
     --mixed_precision fp16 \
     --num_machines 1 \
     --dynamo_backend no \
-    main.py
+    main.py \
+    --snr 0

@@ -9,6 +9,8 @@ from utils import nmse_loss, nmse_db, CosineAnnealingWarmup
 from accelerate import Accelerator
 from torch.utils.tensorboard import SummaryWriter
 import logging
+logger = logging.getLogger(__name__)
+
 
 class Solver:
     def __init__(self, model, config, train_set, test_set, accelerator=None):
@@ -55,10 +57,15 @@ class Solver:
         else:
             self.writer = None
 
-        # 4. 学习率调度器配置 [关键修改]
-        # 注意：多卡训练时，prepare 之后 loader 长度会变 (len / num_processes)
-        # 我们需要在 prepare 之后获取正确的 steps，或者在这里除以 num_processes
-        num_steps_per_epoch = len(self.train_loader) // self.accelerator.num_processes
+        # 4. Accelerator 准备 (先准备模型和数据，再计算 Scheduler)
+        self.model, self.optimizer, self.train_loader, self.test_loader = self.accelerator.prepare(
+            self.model, self.optimizer, self.train_loader, self.test_loader
+        )
+
+        # 5. 学习率调度器配置
+        # 此时 self.train_loader 已经被 Accelerator 处理过，其长度 len() 反映了每个 Epoch 实际运行的步数
+        # 无需手动除以 num_processes，直接使用 len(self.train_loader) 即可
+        num_steps_per_epoch = len(self.train_loader)
         total_steps = num_steps_per_epoch * config.epochs
         warmup_steps = int(num_steps_per_epoch * config.warmup_epochs)
         
@@ -70,26 +77,32 @@ class Solver:
             min_lr=config.min_lr
         )
         
-        # 5. Accelerator 准备
-        self.model, self.optimizer, self.train_loader, self.test_loader, self.scheduler = self.accelerator.prepare(
-            self.model, self.optimizer, self.train_loader, self.test_loader, self.scheduler
-        )
+        # [DEBUG] 打印详细的步数信息
+        if self.accelerator.is_main_process:
+            logger.info(f"======== Scheduler Debug Info ========")
+            logger.info(f"Num Processes: {self.accelerator.num_processes}")
+            logger.info(f"Len(Loader) (per process): {len(self.train_loader)}")
+            logger.info(f"Epochs: {config.epochs}")
+            logger.info(f"Total Steps (per process): {total_steps}")
+            logger.info(f"Warmup Steps: {warmup_steps}")
+            logger.info(f"Warmup Epochs: {config.warmup_epochs}")
+            logger.info(f"======================================")
         
         if self.accelerator.is_main_process:
             os.makedirs(config.checkpoint_dir, exist_ok=True)
-            print(f"配置: Batch={config.batch_size}, LR={config.lr}, Steps={total_steps}, Warmup={warmup_steps}")
+            logger.info(f"配置: Batch={config.batch_size}, LR={config.lr}, Steps={total_steps}, Warmup={warmup_steps}")
 
     def train(self):
         min_nmse_val = float('inf')
         
         if self.accelerator.is_main_process:
-            print("🚀 开始训练 (Standard Cosine Warmup)...")
+            logger.info("🚀 开始训练 (Standard Cosine Warmup)...")
         
-        for epoch in range(self.config.epochs):
+        for epoch in range(1, self.config.epochs + 1):
             self.model.train()
             train_loss = 0.0
             
-            loop = tqdm(self.train_loader, desc=f"Ep {epoch+1}/{self.config.epochs}", disable=not self.accelerator.is_main_process)
+            loop = tqdm(self.train_loader, desc=f"Ep {epoch}/{self.config.epochs}", disable=not self.accelerator.is_main_process)
             
             for x, y in loop:
                 with self.accelerator.accumulate(self.model):
@@ -112,7 +125,10 @@ class Solver:
                 
                 if self.accelerator.is_main_process:
                     current_lr = self.optimizer.param_groups[0]['lr']
-                    loop.set_postfix(mse=loss.item(), lr=current_lr)
+                    loop.set_postfix(
+                        mse=f"{loss.item():.4e}", 
+                        lr=f"{current_lr:.4e}"
+                    )
             
             # 记录日志
             if self.accelerator.is_main_process:
@@ -127,12 +143,12 @@ class Solver:
                 self.writer.add_scalar('Loss/val', val_loss, epoch)
                 self.writer.add_scalar('NMSE_dB/val', val_db, epoch)
                 
-                print(f"   [Epoch {epoch+1}] Train MSE: {avg_train_loss:.6f} | Val NMSE: {val_db:.2f} dB")
+                logger.info(f"[Epoch {epoch}] Train MSE: {avg_train_loss:.4e} | Val NMSE: {val_db:.4e} dB")
 
                 if val_loss < min_nmse_val:
                     min_nmse_val = val_loss
                     unwrapped_model = self.accelerator.unwrap_model(self.model)
-                    torch.save(unwrapped_model.state_dict(), os.path.join(self.config.checkpoint_dir, 'best_transformer.pth'))
+                    torch.save(unwrapped_model.state_dict(), os.path.join(self.config.checkpoint_dir, 'best.pth'))
         
         self.accelerator.wait_for_everyone()
         if self.accelerator.is_main_process:

@@ -1,13 +1,13 @@
 import torch
 from torch.utils.data import Dataset
-from config import TrainConfig
 import numpy as np
 import glob
 import os
 from tqdm import tqdm
 
 class ChannelDataset(Dataset):
-    def __init__(self, root_dir, mode='train', verbose=True):
+    def __init__(self, root_dir, snr_db=None, mode='train', verbose=True):
+        self.snr_db = snr_db
         self.mode = mode
         # 搜索匹配的文件
         search_pattern = os.path.join(root_dir, f"**/{mode}_X.npy")
@@ -56,9 +56,7 @@ class ChannelDataset(Dataset):
         x = torch.from_numpy(self.data_x[idx]).float()
         y = torch.from_numpy(self.data_y[idx]).float()
 
-        # 根据 Config 添加噪声
-        if hasattr(TrainConfig, 'SNR_dB'):
-             x = self.add_awgn(x, TrainConfig.SNR_dB)
+        x = self.add_awgn(x, self.snr_db)
 
         return x, y
 

@@ -4,6 +4,21 @@ import numpy as np
 import os
 import math
 from torch.optim.lr_scheduler import _LRScheduler
+import logging
+from pathlib import Path
+
+def setup_logging(log_dir: Path):
+    """设置日志"""
+    logging.basicConfig(
+        level=logging.INFO,
+        format=('[%(asctime)s|%(name)s]- %(message)s'),
+        datefmt='%m-%d %H:%M:%S',
+        handlers=[
+            logging.FileHandler(log_dir / "output.log"),
+            logging.StreamHandler()
+        ]
+    )
+
 
 def set_seed(seed=42):
     """ 设置随机种子以保证实验可复现性 """
