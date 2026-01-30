@@ -1,6 +1,6 @@
 import torch
 
-class TrainConfig:
+class Config:
     # ================= 路径配置 =================
     # 数据集根目录 (请确认此路径存在)
     data_root = '/storage/hujiacong/zxd/datasets/deepmimo/ChannelEstimation/datasets/city_0_newyork_28'

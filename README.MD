@@ -6,7 +6,30 @@
 | 30 dB (极好)  | > -28 dB               | -32 dB ~ -35 dB   | < -40 dB           | 类似于去噪变得微不足道，主要考验插值能力。           |
 
 
+target_modules 的填写规则其实非常直观，它遵循**后缀匹配（Suffix Matching）**原则。
 
+### 规则详解
+PEFT 库会遍历模型中的所有模块名称，只要模块名称的 末尾 包含你在 target_modules 列表中指定的任何一个字符串，该模块就会被注入 LoRA。
+
+我们可以通过刚才打印的模型结构来看：
+
+```
+layers.0.attn.qkv   <-- 以 "qkv" 结尾
+layers.0.attn.proj  <-- 以 "proj" 结尾
+layers.0.mlp.0      <-- 以 "mlp.0" 结尾
+layers.0.mlp.2      <-- 以 "mlp.2" 结尾
+```
+### 填写指南
+1. 查找模块名 ：首先要知道你想微调的层在 PyTorch 模型中的完整路径名（如 layers.0.mlp.0 ）。
+2. 提取特征后缀 ：选择能唯一标识这些层的后缀。
+   - 如果你写 "mlp" ：它会匹配到名为 mlp 的模块（通常是一个 Sequential 容器），但 LoRA 需要注入到具体的 Linear 层，所以直接写 "mlp" 通常不行（除非该模块本身就是 Linear）。
+   - 如果你写 "0" ：它会匹配 layers.0 （Block）、 mlp.0 （Linear）等所有以 0 结尾的模块，这太宽泛了，会报错或注入错误。
+   - 正确做法 ：写 "mlp.0" 和 "mlp.2" 。因为你的 MLP 是 Sequential(Linear, GELU, Linear) ，第一个 Linear 的名字自动变成 .0 ，第二个变成 .2 。
+### 举例
+- 只想微调 Attention 的 QKV ： target_modules=["qkv"]
+- 想微调 Attention 的输出投影层 ： target_modules=["proj"]
+- 想微调 MLP 的所有线性层 ： target_modules=["mlp.0", "mlp.2"]
+- 全部微调 ： target_modules=["qkv", "proj", "mlp.0", "mlp.2"]
 
 
 ### 1. 路径与硬件配置 (Path & Hardware)

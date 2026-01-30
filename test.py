@@ -7,7 +7,7 @@ from tqdm import tqdm
 from torch.utils.data import DataLoader, TensorDataset
 
 from model import ChannelTransformer
-from config_0dB import TrainConfig
+from config_0dB import Config
 from utils import nmse_loss
 
 def add_awgn(x, snr_db):
@@ -61,7 +61,7 @@ def test(model_path, data_path, device_name='cuda', batch_size=32, max_samples=5
     print(f"使用设备: {device}")
 
     # 2. 加载配置
-    config = TrainConfig()
+    config = Config()
     
     # 3. 加载数据
     test_X = os.path.join(data_path, 'test_X.npy')

@@ -53,7 +53,7 @@ class Solver:
         
         # TensorBoard
         if self.accelerator.is_main_process:
-            self.writer = SummaryWriter(log_dir=os.path.join(config.checkpoint_dir, 'logs'))
+            self.writer = SummaryWriter(log_dir=os.path.join(config.exp_dir, 'logs'))
         else:
             self.writer = None
 
@@ -89,7 +89,7 @@ class Solver:
             logger.info(f"======================================")
         
         if self.accelerator.is_main_process:
-            os.makedirs(config.checkpoint_dir, exist_ok=True)
+            os.makedirs(config.exp_dir, exist_ok=True)
             logger.info(f"配置: Batch={config.batch_size}, LR={config.lr}, Steps={total_steps}, Warmup={warmup_steps}")
 
     def train(self):
@@ -148,7 +148,7 @@ class Solver:
                 if val_loss < min_nmse_val:
                     min_nmse_val = val_loss
                     unwrapped_model = self.accelerator.unwrap_model(self.model)
-                    torch.save(unwrapped_model.state_dict(), os.path.join(self.config.checkpoint_dir, 'best.pth'))
+                    torch.save(unwrapped_model.state_dict(), os.path.join(self.config.exp_dir, 'best.pth'))
         
         self.accelerator.wait_for_everyone()
         if self.accelerator.is_main_process:
