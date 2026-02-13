@@ -7,7 +7,7 @@ from tqdm import tqdm
 from torch.utils.data import DataLoader, TensorDataset
 
 from model import ChannelTransformer
-from config_0dB import Config
+from configs.config_0dB import Config
 from utils import nmse_loss
 
 def add_awgn(x, snr_db):
@@ -174,7 +174,11 @@ if __name__ == "__main__":
     parser.add_argument('--device', type=str, default='cuda', help='运行设备 (cuda/cpu)')
     parser.add_argument('--batch_size', type=int, default=32, help='批次大小')
     parser.add_argument('--max_samples', type=int, default=50000, help='最大测试样本数, 超过则随机采样')
+    parser.add_argument('--snr', type=float, default=0.0, help='测试时的信噪比 (dB)')
     
     args = parser.parse_args()
+    
+    # 更新配置中的 SNR_dB
+    Config.SNR_dB = args.snr
     
     test(args.model_path, args.data_path, args.device, args.batch_size, args.max_samples)

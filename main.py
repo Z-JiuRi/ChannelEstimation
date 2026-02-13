@@ -2,6 +2,7 @@ from dataset import ChannelDataset
 from model import ChannelTransformer
 from solver import Solver
 import torch
+torch.cuda.empty_cache()
 from utils import set_seed
 from accelerate import Accelerator
 import argparse
@@ -31,8 +32,9 @@ if __name__ == '__main__':
 
     # 更新配置
     cfg.seed = args.seed
-    cfg.data_root = f"/storage/hujiacong/zxd/datasets/deepmimo/ChannelEstimation/datasets/{args.scen_name}"
+    cfg.data_root = f"/storage/hujiacong/zxd/datasets/deepmimo/ChannelEstimation/datasets/train/{args.scen_name}"
     cfg.exp_dir = f"exps/lora/{int(args.snr)}dB/seed{cfg.seed}/{args.scen_name}"
+    # cfg.exp_dir = f"exps/base/{int(args.snr)}dB/seed{cfg.seed}/{args.scen_name}"
 
     # 兼容 PEFT 库对 config.get() 的调用
     if 'cfg' in locals():
