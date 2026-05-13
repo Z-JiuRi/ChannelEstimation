@@ -1,12 +1,7 @@
-# mkdir -p /home/hujiacong/zxd/tmp
-
-# # 设置环境变量，让 Python 和 Linux 优先使用这个位置
-# export TMPDIR=/home/hujiacong/zxd/tmp
-# export TEMP=/home/hujiacong/zxd/tmp
-# export TMP=/home/hujiacong/zxd/tmp
 
 # 1. 设置数据集所在的根目录
 DATASET_ROOT="/storage/hujiacong/zxd/datasets/deepmimo/ChannelEstimation/datasets/train"
+SEED=1337
 
 # 2. 设置环境变量 (放在循环外即可)
 # export PYTHONPATH=$PYTHONPATH:$(pwd)
@@ -37,24 +32,34 @@ for folder_path in "$DATASET_ROOT"/*; do
         echo "=================================================="
 
         # 如果已经训练了，跳过当前场景
-        CHECKPOINT_FILE="exps/lora/0dB/seed42/${scen_name}/encoder_output.pth"
+        CHECKPOINT_FILE="exps/lora/0dB/seed${SEED}/${scen_name}/encoder_output.pth"
         if [ -f "$CHECKPOINT_FILE" ]; then
             echo "场景 $scen_name 已经训练完成 (发现 $CHECKPOINT_FILE)，跳过..."
             continue
         fi
         
-        # 4. 执行训练命令
+        # 4. 执行训练命令 多gpu
         # 注意：这里引用了变量 $scen_name
-        sudo CUDA_VISIBLE_DEVICES=2,3,4,5,6,7 /home/hujiacong/zxd/.envs/miniconda3/envs/torch/bin/accelerate launch --multi_gpu \
+        sudo CUDA_VISIBLE_DEVICES=2,3 /home/hujiacong/zxd/.envs/miniconda3/envs/torch/bin/accelerate launch --multi_gpu \
             --main_process_port 29668 \
-            --num_processes 6 \
+            --num_processes 2 \
             --mixed_precision fp16 \
             --num_machines 1 \
             --dynamo_backend no \
             main.py \
-            --snr 0 \
+            --snr 10 \
             --scen_name "$scen_name" \
-            --seed 42
+            --seed ${SEED}
+
+        # # 单gpu
+        # sudo CUDA_VISIBLE_DEVICES=5 /home/hujiacong/zxd/.envs/miniconda3/envs/torch/bin/accelerate launch \
+        #     --num_processes 1 \
+        #     --mixed_precision fp16 \
+        #     --dynamo_backend no \
+        #     main.py \
+        #     --snr 0 \
+        #     --scen_name "$scen_name" \
+        #     --seed 42
         
         # 获取上一个命令的退出状态
         if [ $? -eq 0 ]; then

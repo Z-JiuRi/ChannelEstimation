@@ -1,10 +1,3 @@
-# 创建一个属于你自己的临时目录
-mkdir -p /home/hujiacong/zxd/tmp
-
-# 设置环境变量，让 Python 和 Linux 优先使用这个位置
-export TMPDIR=/home/hujiacong/zxd/tmp
-export TEMP=/home/hujiacong/zxd/tmp
-export TMP=/home/hujiacong/zxd/tmp
 
 # #################### -- 单卡 -- ####################
 
@@ -29,15 +22,15 @@ export TMP=/home/hujiacong/zxd/tmp
 
 export PYTHONPATH=$PYTHONPATH:$(pwd)
 
-export CUDA_VISIBLE_DEVICES=2,3,4,5,6,7
-
-accelerate launch --multi_gpu \
+sudo CUDA_VISIBLE_DEVICES=2,3 /home/hujiacong/zxd/.envs/miniconda3/envs/torch/bin/accelerate \
+    launch \
+    --multi_gpu \
     --main_process_port 29668 \
-    --num_processes 6 \
+    --num_processes 2 \
     --mixed_precision fp16 \
     --num_machines 1 \
     --dynamo_backend no \
     main.py \
-    --snr 0 \
+    --snr 10 \
     --scen_name base \
-    --seed 42
+    --seed 1337

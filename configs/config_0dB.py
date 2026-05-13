@@ -11,11 +11,11 @@ class Config:
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     
     # ================= 训练超参数 =================
-    batch_size = 320
+    batch_size = 280
     grad_accum_steps = 1   # 梯度累积步数，显存不足时可调大 (如 4)
-    epochs = 200
+    epochs = 50
     SNR_dB = 0            # 信噪比 (dB)，用于给原始无噪数据添加噪声
-    seed = 42             # 随机种子，确保可复现性
+    seed = 1337             # 随机种子，确保可复现性
     
     # 学习率配置
     lr = 5e-4                       # 初始学习率
@@ -35,5 +35,5 @@ class Config:
     drop_path_rate = 0.1   # 随机深度丢弃率
 
     # ================= LoRA & Pretrained =================
-    lora_rank = 8
-    pretrained = "exps/base/0dB/seed42/base/best.pth" # 替换为你实际的权重路径
+    lora_rank = -1
+    pretrained = "exps/base/0dB/seed3407/base/best.pth" # 替换为你实际的权重路径

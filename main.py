@@ -32,8 +32,11 @@ if __name__ == '__main__':
 
     # 更新配置
     cfg.seed = args.seed
+    
     cfg.data_root = f"/storage/hujiacong/zxd/datasets/deepmimo/ChannelEstimation/datasets/train/{args.scen_name}"
     cfg.exp_dir = f"exps/lora/{int(args.snr)}dB/seed{cfg.seed}/{args.scen_name}"
+    
+    # cfg.data_root = f"/storage/hujiacong/zxd/datasets/deepmimo/ChannelEstimation/datasets/base"
     # cfg.exp_dir = f"exps/base/{int(args.snr)}dB/seed{cfg.seed}/{args.scen_name}"
 
     # 兼容 PEFT 库对 config.get() 的调用
@@ -121,11 +124,22 @@ if __name__ == '__main__':
         try:
             from peft import LoraConfig, get_peft_model
             
+            # 动态生成 target_modules，只包含 decoder_layers 中的 mlp 层
+            target_modules = []
+            for name, module in model.named_modules():
+                # 检查是否在 decoder_layers 中且是 mlp 的线性层
+                if "decoder_layers" in name and ("mlp.0" in name or "mlp.2" in name):
+                    if isinstance(module, torch.nn.Linear):
+                        target_modules.append(name)
+            
+            if accelerator.is_main_process:
+                logger.info(f"LoRA Target Modules (Decoder Only): {target_modules}")
+
             peft_config = LoraConfig(
                 r=cfg.lora_rank,
                 lora_alpha=cfg.lora_rank * 2,
                 # target_modules=["qkv", "proj"],
-                target_modules=["mlp.0", "mlp.2"],
+                target_modules=target_modules,
                 lora_dropout=0.1,
                 bias="none"
             )
